@@ -125,7 +125,7 @@ The sample should produce tasks such as James's payment API migration and securi
 
 ## ▲ Deploy to Vercel
 
-This project includes [`vercel.json`](./vercel.json), [`api/index.py`](./api/index.py), and [`.vercelignore`](./.vercelignore) for serverless deployment on Vercel.
+This project includes [`vercel.json`](./vercel.json) and [`.vercelignore`](./.vercelignore) for serverless deployment on Vercel.
 
 1. Import the GitHub repository in the [Vercel Dashboard](https://vercel.com/new) (or run `vercel --prod`).
 2. Set the required **Environment Variables** in **Project Settings → Environment Variables**:
