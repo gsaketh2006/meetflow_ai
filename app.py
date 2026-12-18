@@ -44,7 +44,7 @@ except ValueError as e:
 agent = None
 try:
     agent = MeetFlowAgent()
-except ValueError as e:
+except Exception as e:
     logger.error(f"AI Agent initialization deferred: {e}")
 
 

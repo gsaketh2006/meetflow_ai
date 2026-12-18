@@ -8,8 +8,8 @@ load_dotenv()
 def get_logger(name: str):
     """Configures and returns a logger instance."""
     logger = logging.getLogger(name)
-    log_level = os.getenv("LOG_LEVEL", "INFO").upper()
-    
+    log_level = (os.getenv("LOG_LEVEL") or "INFO").upper()
+
     if not logger.handlers:
         handler = logging.StreamHandler()
         formatter = logging.Formatter(
@@ -17,8 +17,8 @@ def get_logger(name: str):
         )
         handler.setFormatter(formatter)
         logger.addHandler(handler)
-        logger.setLevel(getattr(logging, log_level))
-    
+        logger.setLevel(getattr(logging, log_level, logging.INFO))
+
     return logger
 
 def validate_config():
