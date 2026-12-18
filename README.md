@@ -11,7 +11,7 @@ MeetFlow AI is a sophisticated, AI-powered meeting productivity tool designed to
 
 ## ✨ Key Features
 
--   **🤖 Automated Task Extraction:** No more manual note-taking for action items. Converts unstructured text into sprint-ready JSON data.
+-   **🤖 Automated Task Extraction:** No more manual note-taking for action items. Converts unstructured text into sprint-ready JSON data
 -   **📊 Hybrid Confidence Scoring:** Uses a custom algorithm to score the reliability of each extracted task based on entity detection and AI-provided refinement.
 -   **📅 Smart Deadline Detection:** Automatically identifies dates and timeframes (e.g., "next Wednesday", "April 26") and converts them to standard formats.
 -   **👥 Assignee Identification:** Leverages SpaCy's Named Entity Recognition (NER) to detect "Who" is responsible for "What".
