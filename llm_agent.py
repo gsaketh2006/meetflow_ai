@@ -1,19 +1,48 @@
 import os
 import json
 import re
-from groq import Groq
-from typing import Dict, Any
+from groq import Groq, NotFoundError
+from typing import Dict, Any, List, Optional
 from utils import get_logger
 
 logger = get_logger(__name__)
 
+DEFAULT_GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+FALLBACK_MODELS: List[str] = [
+    "openai/gpt-oss-120b",
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-20b",
+]
+
 
 class MeetFlowAgent:
-    def __init__(self, model: str = "llama-3.3-70b-versatile"):
-        if not os.getenv("GROQ_API_KEY"):
+    def __init__(self, model: Optional[str] = None):
+        api_key = os.getenv("GROQ_API_KEY")
+        if not api_key:
             raise ValueError("GROQ_API_KEY is not set.")
-        self.client = Groq(api_key=os.getenv("GROQ_API_KEY"))
-        self.model = model
+        self.client = Groq(api_key=api_key)
+        self.model = model or DEFAULT_GROQ_MODEL
+
+    def _create_completion(self, messages: List[Dict[str, str]]):
+        """Call Groq chat completions, falling back if a model is unavailable."""
+        candidates = [self.model] + [m for m in FALLBACK_MODELS if m != self.model]
+        last_error = None
+        for idx, candidate in enumerate(candidates):
+            try:
+                return self.client.chat.completions.create(
+                    model=candidate,
+                    messages=messages,
+                    response_format={"type": "json_object"},
+                    temperature=0.3,
+                    max_tokens=2048
+                )
+            except NotFoundError as e:
+                last_error = e
+                logger.warning(f"Groq model '{candidate}' unavailable ({e}); trying fallback...")
+                if idx == len(candidates) - 1:
+                    raise
+        if last_error:
+            raise last_error
 
     def process_notes(self, notes: str) -> Dict[str, Any]:
         logger.info("Starting processing via direct JSON prompt")
@@ -54,15 +83,9 @@ Extract EVERY identifiable action item. Be professional and concise."""
         ]
 
         try:
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=messages,
-                response_format={"type": "json_object"},
-                temperature=0.3,
-                max_tokens=2048
-            )
+            response = self._create_completion(messages)
 
-            content = response.choices[0].message.content
+            content = response.choices[0].message.content or ""
             logger.info("Received response from Groq API")
 
             # Robust JSON extraction
@@ -71,12 +94,33 @@ Extract EVERY identifiable action item. Be professional and concise."""
                 content = match.group(0)
 
             result = json.loads(content)
+            raw_tasks = result.get("tasks")
+            if not isinstance(raw_tasks, list):
+                raw_tasks = []
 
-            # Normalize priority casing
-            for task in result.get("tasks", []):
-                task["priority"] = task.get("priority", "Low").capitalize()
+            normalized_tasks = []
+            for task in raw_tasks:
+                if not isinstance(task, dict):
+                    continue
+                priority = str(task.get("priority") or "Low").strip().capitalize()
+                if priority not in ("High", "Medium", "Low"):
+                    priority = "Low"
+                try:
+                    refinement = float(task.get("ai_confidence_refinement") or 0.0)
+                except (ValueError, TypeError):
+                    refinement = 0.0
+                refinement = max(0.0, min(0.1, refinement))
 
-            logger.info(f"Successfully extracted {len(result.get('tasks', []))} tasks")
+                normalized_tasks.append({
+                    "task": str(task.get("task") or "").strip(),
+                    "assignee": str(task.get("assignee") or "Team").strip() or "Team",
+                    "deadline": str(task.get("deadline") or "No deadline").strip() or "No deadline",
+                    "priority": priority,
+                    "ai_confidence_refinement": refinement,
+                })
+
+            result["tasks"] = [t for t in normalized_tasks if t["task"]]
+            logger.info(f"Successfully extracted {len(result['tasks'])} tasks")
             return result
 
         except json.JSONDecodeError as e:

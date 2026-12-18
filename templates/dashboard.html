@@ -14,13 +14,41 @@
     <nav class="navbar-custom">
         <div class="container d-flex justify-content-between align-items-center">
             <a href="/dashboard" class="logo-text">🚀 MeetFlow AI</a>
-            <div class="nav-links d-none d-md-flex gap-4 align-items-center">
+            <div class="nav-links d-flex flex-wrap gap-2 gap-md-4 align-items-center">
                 <a href="/dashboard" class="nav-link-custom active">Dashboard</a>
                 <a href="/history" class="nav-link-custom">History</a>
-                <div class="user-profile ms-3 d-flex align-items-center gap-2">
+                <div class="notif-wrapper position-relative">
+                    <button id="notif-bell-btn" type="button" class="btn btn-sm glass text-white border-secondary rounded-pill px-3 py-2 position-relative" title="24h Deadline Notifications">
+                        <i class="fas fa-bell"></i>
+                        <span id="notif-badge" class="notif-badge d-none">0</span>
+                    </button>
+                    <div id="notif-dropdown" class="glass notif-dropdown d-none">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold small text-white">24h Deadline Alerts</span>
+                            <span id="browser-notif-status" class="badge bg-secondary bg-opacity-25 text-secondary">Browser Alerts Off</span>
+                        </div>
+                        <div id="notif-scheduled-meta" class="text-secondary mb-2" style="font-size: 0.72rem;">0 active 24h reminders scheduled</div>
+                        <div id="email-notif-status" class="small mb-2 p-2 rounded-3 bg-white bg-opacity-5 text-secondary" style="font-size: 0.73rem;">
+                            Checking email notification status...
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <button id="enable-browser-notif-btn" type="button" class="btn btn-sm btn-primary rounded-pill flex-grow-1 py-1" style="font-size: 0.75rem;">
+                                <i class="fas fa-desktop me-1"></i> Browser Alerts
+                            </button>
+                            <button id="test-email-btn" type="button" class="btn btn-sm btn-outline-warning rounded-pill py-1 px-2" style="font-size: 0.75rem;" title="Send test email to {{ user.email }}">
+                                <i class="fas fa-envelope me-1"></i> Test Email
+                            </button>
+                            <button id="test-notif-btn" type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-1 px-2" style="font-size: 0.75rem;" title="Preview in-app/browser notification">
+                                Preview
+                            </button>
+                        </div>
+                        <div id="notif-list" class="notif-list"></div>
+                    </div>
+                </div>
+                <div class="user-profile ms-md-3 d-flex align-items-center gap-2">
                     <div class="avatar-sm">{{ user.email[0]|upper }}</div>
-                    <span class="small text-secondary">{{ user.email }}</span>
-                    <a href="/logout" class="btn-logout ms-2"><i class="fas fa-sign-out-alt"></i></a>
+                    <span class="small text-secondary d-none d-md-inline">{{ user.email }}</span>
+                    <a href="/logout" class="btn-logout ms-2" title="Sign Out"><i class="fas fa-sign-out-alt"></i></a>
                 </div>
             </div>
         </div>
@@ -68,8 +96,8 @@
                         <i class="fas fa-cloud-upload-alt fa-3x mb-3 text-primary"></i>
                         <h6 class="mb-1">Drop file here</h6>
                         <p class="small text-secondary">or click to browse</p>
-                        <input type="file" id="file-input" class="d-none" accept=".txt">
                     </div>
+                    <input type="file" id="file-input" class="d-none" accept=".txt">
 
                     <button id="process-btn" class="btn btn-primary w-100 py-3 rounded-pill fw-bold disabled shadow-lg">
                         <i class="fas fa-magic me-2"></i> Generate Plan
@@ -126,13 +154,17 @@
                 
                 <div id="task-feed" class="d-none">
                     <!-- Controls and Filtering -->
-                    <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
                         <h5 class="mb-0 text-white fw-bold">Action Plan</h5>
-                        <div class="d-flex gap-2 align-items-center">
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <div class="form-check form-switch d-flex align-items-center gap-2 mb-0 me-1" data-bs-toggle="tooltip" title="Enable 24-hour notification for all tasks with a detected deadline">
+                                <input class="form-check-input" type="checkbox" role="switch" id="notify-all-24h">
+                                <label class="form-check-label small text-secondary" for="notify-all-24h">24h Alerts</label>
+                            </div>
                             <button id="refresh-btn" class="btn btn-sm glass text-white border-secondary" data-bs-toggle="tooltip" title="Start New Analysis">
                                 <i class="fas fa-redo-alt me-1"></i> Refresh
                             </button>
-                            <div class="vr mx-2 bg-secondary opacity-25" style="height: 20px;"></div>
+                            <div class="vr mx-1 bg-secondary opacity-25 d-none d-sm-block" style="height: 20px;"></div>
                             <select id="confidence-filter" class="form-select form-select-sm glass text-white border-secondary" style="width: auto;">
                                 <option value="all">All Confidence</option>
                                 <option value="high">High (>80%)</option>
@@ -174,6 +206,7 @@
 
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
     <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 </body>
 </html>

@@ -19,10 +19,10 @@
     <div class="container d-flex align-items-center justify-content-between">
         <a href="/" class="logo-text">🚀 MeetFlow AI</a>
         <div class="navbar-tabs">
-            <button class="nav-tab active" id="nav-login-btn" onclick="switchPanel('login')">
+            <button class="nav-tab {{ 'active' if active_panel != 'register' else '' }}" id="nav-login-btn" onclick="switchPanel('login')">
                 <i class="fas fa-sign-in-alt me-1"></i> Sign In
             </button>
-            <button class="nav-tab" id="nav-register-btn" onclick="switchPanel('register')">
+            <button class="nav-tab {{ 'active' if active_panel == 'register' else '' }}" id="nav-register-btn" onclick="switchPanel('register')">
                 <i class="fas fa-rocket me-1"></i> Get Started
             </button>
         </div>
@@ -49,7 +49,7 @@
         <div class="split-container glass">
 
             <!-- ─── LEFT: Login ─── -->
-            <div class="split-panel active" id="login-panel">
+            <div class="split-panel {{ 'active' if active_panel != 'register' else '' }}" id="login-panel">
 
                 <!-- Collapsed header (shown when register is active) -->
                 <div class="panel-peek" onclick="switchPanel('login')">
@@ -111,7 +111,7 @@
             </div>
 
             <!-- ─── RIGHT: Register ─── -->
-            <div class="split-panel" id="register-panel">
+            <div class="split-panel {{ 'active' if active_panel == 'register' else '' }}" id="register-panel">
 
                 <!-- Collapsed header -->
                 <div class="panel-peek" onclick="switchPanel('register')">

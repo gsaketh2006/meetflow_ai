@@ -14,13 +14,41 @@
     <nav class="navbar-custom">
         <div class="container d-flex justify-content-between align-items-center">
             <a href="/dashboard" class="logo-text">🚀 MeetFlow AI</a>
-            <div class="nav-links d-none d-md-flex gap-4 align-items-center">
+            <div class="nav-links d-flex flex-wrap gap-2 gap-md-4 align-items-center">
                 <a href="/dashboard" class="nav-link-custom">Dashboard</a>
                 <a href="/history" class="nav-link-custom active">History</a>
-                <div class="user-profile ms-3 d-flex align-items-center gap-2">
+                <div class="notif-wrapper position-relative">
+                    <button id="notif-bell-btn" type="button" class="btn btn-sm glass text-white border-secondary rounded-pill px-3 py-2 position-relative" title="24h Deadline Notifications">
+                        <i class="fas fa-bell"></i>
+                        <span id="notif-badge" class="notif-badge d-none">0</span>
+                    </button>
+                    <div id="notif-dropdown" class="glass notif-dropdown d-none">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold small text-white">24h Deadline Alerts</span>
+                            <span id="browser-notif-status" class="badge bg-secondary bg-opacity-25 text-secondary">Browser Alerts Off</span>
+                        </div>
+                        <div id="notif-scheduled-meta" class="text-secondary mb-2" style="font-size: 0.72rem;">0 active 24h reminders scheduled</div>
+                        <div id="email-notif-status" class="small mb-2 p-2 rounded-3 bg-white bg-opacity-5 text-secondary" style="font-size: 0.73rem;">
+                            Checking email notification status...
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <button id="enable-browser-notif-btn" type="button" class="btn btn-sm btn-primary rounded-pill flex-grow-1 py-1" style="font-size: 0.75rem;">
+                                <i class="fas fa-desktop me-1"></i> Browser Alerts
+                            </button>
+                            <button id="test-email-btn" type="button" class="btn btn-sm btn-outline-warning rounded-pill py-1 px-2" style="font-size: 0.75rem;" title="Send test email to {{ user.email|default('') }}">
+                                <i class="fas fa-envelope me-1"></i> Test Email
+                            </button>
+                            <button id="test-notif-btn" type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-1 px-2" style="font-size: 0.75rem;" title="Preview in-app/browser notification">
+                                Preview
+                            </button>
+                        </div>
+                        <div id="notif-list" class="notif-list"></div>
+                    </div>
+                </div>
+                <div class="user-profile ms-md-3 d-flex align-items-center gap-2">
                     <div class="avatar-sm">{{ (user.email|default('U'))[0]|upper }}</div>
-                    <span class="small text-secondary">{{ user.email|default('User') }}</span>
-                    <a href="/logout" class="btn-logout ms-2"><i class="fas fa-sign-out-alt"></i></a>
+                    <span class="small text-secondary d-none d-md-inline">{{ user.email|default('User') }}</span>
+                    <a href="/logout" class="btn-logout ms-2" title="Sign Out"><i class="fas fa-sign-out-alt"></i></a>
                 </div>
             </div>
         </div>
@@ -82,6 +110,11 @@
 
         <!-- Tasks Container -->
         <div id="history-content">
+            {% if error %}
+                <div class="alert alert-danger glass border-danger text-danger mb-4">
+                    <i class="fas fa-exclamation-triangle me-2"></i> Could not load saved history: {{ error }}
+                </div>
+            {% endif %}
             {% if grouped_plans %}
                 {% for date in sorted_dates %}
                     <div class="date-section" data-date="{{ date }}">
@@ -97,36 +130,62 @@
                         </div>
                         <div class="date-group-content" id="content-{{ date }}">
                             {% for plan in grouped_plans[date] %}
-                            <div class="glass history-card compact priority-{{ plan.priority|lower }} mb-3 animate-slide-up task-item" 
-                                 data-task="{{ plan.task|lower }}" 
-                                 data-assignee="{{ plan.assignee|lower }}" 
-                                 data-priority="{{ plan.priority|lower }}"
+                            {% set plan_priority = plan.priority or 'Low' %}
+                            {% set plan_task = plan.task or '' %}
+                            {% set plan_assignee = plan.assignee or 'Team' %}
+                            {% set plan_deadline = plan.deadline or 'No deadline' %}
+                            <div class="glass history-card compact priority-{{ plan_priority|lower }} mb-3 animate-slide-up task-item" 
+                                 data-task="{{ plan_task|lower }}" 
+                                 data-assignee="{{ plan_assignee|lower }}" 
+                                 data-priority="{{ plan_priority|lower }}"
                                  data-date="{{ date }}"
+                                 data-raw-task="{{ plan_task }}"
+                                 data-raw-assignee="{{ plan_assignee }}"
+                                 data-raw-deadline="{{ plan_deadline }}"
+                                 data-raw-priority="{{ plan_priority }}"
                                  id="task-{{ plan.id }}">
                                 
                                 <div class="card-main-info">
                                     <div class="d-flex align-items-center gap-2 mb-1">
-                                        <span class="badge badge-{{ plan.priority|lower }}">{{ plan.priority }}</span>
-                                        <span class="small text-secondary"><i class="fas fa-clock me-1"></i> {{ (plan.created_at|default(''))[11:16] }}</span>
+                                        <span class="badge badge-{{ plan_priority|lower }}">{{ plan_priority }}</span>
+                                        <span class="small text-secondary"><i class="fas fa-clock me-1"></i> {{ (plan.created_at or '')[11:16] }}</span>
                                     </div>
-                                    <h6 class="fw-bold mb-0 text-truncate" title="{{ plan.task }}">{{ plan.task }}</h6>
+                                    <h6 class="fw-bold mb-0 text-truncate" title="{{ plan_task }}">{{ plan_task }}</h6>
                                 </div>
 
                                 <div class="card-meta-info d-none d-lg-flex">
                                     <div class="meta-item">
                                         <span class="meta-label">Assignee</span>
-                                        <span class="meta-value"><i class="fas fa-user-circle me-1 text-primary"></i> {{ plan.assignee }}</span>
+                                        <span class="meta-value"><i class="fas fa-user-circle me-1 text-primary"></i> {{ plan_assignee }}</span>
                                     </div>
                                     <div class="meta-item">
                                         <span class="meta-label">Deadline</span>
-                                        <span class="meta-value text-{{ 'warning' if plan.deadline and ('today' in plan.deadline|lower or 'tomorrow' in plan.deadline|lower) else 'secondary' }}">
-                                            <i class="fas fa-calendar-alt me-1"></i> {{ plan.deadline|default('No deadline') }}
+                                        <span class="meta-value text-{{ 'warning' if plan_deadline and ('today' in plan_deadline|lower or 'tomorrow' in plan_deadline|lower) else 'secondary' }}">
+                                            <i class="fas fa-calendar-alt me-1"></i> {{ plan_deadline }}
                                         </span>
+                                    </div>
+                                    <div class="meta-item">
+                                        <span class="meta-label">24h Notification</span>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="datetime-local"
+                                                   class="form-control form-control-sm glass reminder-datetime-input history-deadline-input"
+                                                   value="{{ plan.deadline_at|default('') }}"
+                                                   data-task-id="{{ plan.id }}"
+                                                   title="Completion date and time">
+                                            <button type="button"
+                                                    class="btn btn-sm rounded-pill history-reminder-btn {{ 'active' if plan.notify_24h else '' }}"
+                                                    data-task-id="{{ plan.id }}"
+                                                    data-notify="{{ 'true' if plan.notify_24h else 'false' }}"
+                                                    title="Toggle 24h deadline notification">
+                                                <i class="fas fa-bell me-1"></i><span>{{ '24h On' if plan.notify_24h else 'Notify 24h' }}</span>
+                                            </button>
+                                        </div>
                                     </div>
                                     <div class="meta-item confidence-mini">
                                         <span class="meta-label">AI Conf.</span>
                                         <div class="confidence-bar-bg" style="height: 4px;">
-                                            {% set conf = (plan.confidence|default(0.7) * 100)|int %}
+                                            {% set conf_val = plan.confidence if plan.confidence is not none else 0.7 %}
+                                            {% set conf = (conf_val * 100)|int %}
                                             {% set color = 'conf-low' %}
                                             {% if conf >= 80 %}{% set color = 'conf-high' %}
                                             {% elif conf >= 60 %}{% set color = 'conf-medium' %}{% endif %}
@@ -155,6 +214,7 @@
     </div>
 
     <!-- History Logic -->
+    <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
     <script src="{{ url_for('static', filename='js/history.js') }}"></script>
     <script>
         // Inline stats calculation

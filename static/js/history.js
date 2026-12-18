@@ -49,9 +49,9 @@ document.addEventListener('DOMContentLoaded', () => {
             let visibleInGroup = 0;
 
             tasks.forEach(task => {
-                const taskName = task.getAttribute('data-task');
-                const assignee = task.getAttribute('data-assignee');
-                const priority = task.getAttribute('data-priority');
+                const taskName = (task.getAttribute('data-task') || '');
+                const assignee = (task.getAttribute('data-assignee') || '');
+                const priority = (task.getAttribute('data-priority') || '');
 
                 const matchesSearch = taskName.includes(currentSearch) || assignee.includes(currentSearch);
                 const matchesPriority = activePriority === 'all' || priority === activePriority;
@@ -165,7 +165,81 @@ document.addEventListener('DOMContentLoaded', () => {
         firstSection.querySelector('.date-group-content').classList.add('expanded');
         firstSection.querySelector('.date-group-header').classList.add('active');
     }
-    
+
+    // 24h Deadline Reminder Toggles in History
+    async function saveHistoryReminder(taskId, notify24h, deadlineAt, btn, dtInput) {
+        const card = document.getElementById(`task-${taskId}`);
+        if (!card) return;
+
+        if (notify24h && !deadlineAt) {
+            alert('Please choose a deadline completion date & time first.');
+            dtInput?.focus();
+            return;
+        }
+
+        btn.disabled = true;
+        try {
+            const res = await fetch('/api/reminders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    task_id: taskId,
+                    task: card.getAttribute('data-raw-task') || '',
+                    assignee: card.getAttribute('data-raw-assignee') || 'Team',
+                    deadline: card.getAttribute('data-raw-deadline') || '',
+                    priority: card.getAttribute('data-raw-priority') || 'Low',
+                    deadline_at: deadlineAt,
+                    notify_24h: notify24h,
+                }),
+            });
+
+            if (res.status === 401) {
+                const authData = await res.json().catch(() => ({}));
+                alert(authData.error || 'Session expired. Please sign in again.');
+                window.location.href = authData.redirect || '/';
+                return;
+            }
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                alert(data.error || 'Failed to update 24h notification');
+                return;
+            }
+
+            btn.setAttribute('data-notify', notify24h ? 'true' : 'false');
+            btn.classList.toggle('active', notify24h);
+            btn.querySelector('span').textContent = notify24h ? '24h On' : 'Notify 24h';
+
+            if (notify24h && 'Notification' in window && Notification.permission === 'default') {
+                await window.MeetFlowNotifications?.requestPermission();
+            }
+            await window.MeetFlowNotifications?.refresh();
+        } catch {
+            alert('Network error while updating reminder.');
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    document.querySelectorAll('.history-reminder-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const taskId = btn.getAttribute('data-task-id');
+            const isCurrentlyOn = btn.getAttribute('data-notify') === 'true';
+            const dtInput = document.querySelector(`.history-deadline-input[data-task-id="${taskId}"]`);
+            saveHistoryReminder(taskId, !isCurrentlyOn, dtInput ? dtInput.value : '', btn, dtInput);
+        });
+    });
+
+    document.querySelectorAll('.history-deadline-input').forEach(dtInput => {
+        dtInput.addEventListener('change', () => {
+            const taskId = dtInput.getAttribute('data-task-id');
+            const btn = document.querySelector(`.history-reminder-btn[data-task-id="${taskId}"]`);
+            if (btn && btn.getAttribute('data-notify') === 'true') {
+                saveHistoryReminder(taskId, true, dtInput.value, btn, dtInput);
+            }
+        });
+    });
+
     updateSummaryStats();
 });
 
@@ -191,7 +265,14 @@ async function deleteTask(taskId) {
 
     try {
         const res = await fetch(`/delete_task/${taskId}`, { method: 'DELETE' });
-        
+
+        if (res.status === 401) {
+            const authData = await res.json().catch(() => ({}));
+            alert(authData.error || 'Session expired. Please sign in again.');
+            window.location.href = authData.redirect || '/';
+            return;
+        }
+
         if (res.ok) {
             // Animate out
             card.style.transform = 'scale(0.9) translateY(10px)';
@@ -219,7 +300,7 @@ async function deleteTask(taskId) {
                 }
             }, 300);
         } else {
-            const data = await res.json();
+            const data = await res.json().catch(() => ({}));
             alert(data.error || 'Failed to delete task');
         }
     } catch (err) {

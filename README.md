@@ -100,6 +100,18 @@ Run the contents of `migration.sql` in your Supabase SQL Editor to prepare the `
 
 ---
 
+## ▶️ Run a Sample
+
+After completing setup and starting the app with `python app.py`:
+
+1. Open `http://127.0.0.1:5000` and register or sign in.
+2. On the **Dashboard**, upload the bundled [`sample_data/sample_notes.txt`](./sample_data/sample_notes.txt) file.
+3. Click **Generate Action Plan** to extract and review the tasks.
+
+The sample should produce tasks such as James's payment API migration and security patch, Sarah's onboarding UI mockups, and Elena's stress testing. Exact task details and priorities may vary with the AI response.
+
+---
+
 ## 🧪 Example
 
 **Input Notes:**
