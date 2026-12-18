@@ -1,4 +1,3 @@
-import spacy
 import dateparser.search
 import re
 from typing import List, Dict, Optional
@@ -6,11 +5,12 @@ from utils import get_logger
 
 logger = get_logger(__name__)
 
-# Attempt to load spaCy model
+# Attempt to load optional spaCy model
 try:
+    import spacy
     nlp = spacy.load("en_core_web_sm")
 except Exception:
-    logger.warning("spaCy model 'en_core_web_sm' not found.")
+    logger.warning("spaCy or model 'en_core_web_sm' not available.")
     nlp = None
 
 def extract_tasks(text: str) -> List[str]:

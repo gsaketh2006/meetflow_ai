@@ -1,5 +1,6 @@
 import json
 import os
+import tempfile
 import threading
 import uuid
 from datetime import datetime, timedelta
@@ -10,7 +11,13 @@ from utils import get_logger
 
 logger = get_logger(__name__)
 
-DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+def _resolve_data_dir() -> str:
+    if os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
+        return os.path.join(tempfile.gettempdir(), "meetflow_data")
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+
+
+DATA_DIR = _resolve_data_dir()
 REMINDERS_FILE = os.path.join(DATA_DIR, "reminders.json")
 _LOCK = threading.Lock()
 

@@ -22,20 +22,17 @@ from email_service import (
 import os
 import threading
 import time
-import uuid
 import functools
-from werkzeug.utils import secure_filename
 
 # Initialize logger
 logger = get_logger(__name__)
 
 app = Flask(__name__)
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "dev_key_123")
-app.config['UPLOAD_FOLDER'] = 'uploads'
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB limit
-
-# Ensure upload directory exists
-os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['SESSION_COOKIE_SECURE'] = bool(os.getenv("VERCEL"))
 
 # Validate Groq Config
 try:
@@ -276,14 +273,8 @@ def upload_notes():
 
     start_time = time.time()
 
-    safe_name = secure_filename(file.filename) or "notes.txt"
-    unique_filename = f"{uuid.uuid4().hex}_{safe_name}"
-    filepath = os.path.join(app.config['UPLOAD_FOLDER'], unique_filename)
-    file.save(filepath)
-
     try:
-        with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
-            notes_text = f.read()
+        notes_text = file.read().decode('utf-8', errors='ignore')
 
         if not notes_text.strip():
             return jsonify({"error": "File is empty"}), 400
@@ -315,9 +306,6 @@ def upload_notes():
     except Exception as e:
         logger.error(f"Processing error: {str(e)}")
         return jsonify({"error": str(e)}), 500
-    finally:
-        if os.path.exists(filepath):
-            os.remove(filepath)
 
 
 @app.route('/save_tasks', methods=['POST'])
@@ -555,6 +543,18 @@ def dismiss_user_notification(reminder_id):
     if not ok:
         return jsonify({"error": "Reminder not found."}), 404
     return jsonify({"success": True})
+
+
+@app.route('/api/cron/check-reminders', methods=['GET'])
+def cron_check_reminders():
+    """Vercel Cron endpoint to dispatch pending 24h deadline reminder emails."""
+    cron_secret = os.getenv("CRON_SECRET")
+    if cron_secret:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header != f"Bearer {cron_secret}":
+            return jsonify({"error": "Unauthorized"}), 401
+    sent_count = process_pending_email_notifications()
+    return jsonify({"success": True, "emails_sent": sent_count})
 
 
 if __name__ == '__main__':

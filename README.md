@@ -122,3 +122,18 @@ The sample should produce tasks such as James's payment API migration and securi
 - **Task:** Check the budget | **Assignee:** Sarah | **Deadline:** Next week | **Priority:** Medium | **Confidence:** 85%
 
 ---
+
+## ▲ Deploy to Vercel
+
+This project includes [`vercel.json`](./vercel.json), [`api/index.py`](./api/index.py), and [`.vercelignore`](./.vercelignore) for serverless deployment on Vercel.
+
+1. Import the GitHub repository in the [Vercel Dashboard](https://vercel.com/new) (or run `vercel --prod`).
+2. Set the required **Environment Variables** in **Project Settings → Environment Variables**:
+   - `FLASK_SECRET_KEY`
+   - `GROQ_API_KEY`
+   - `SUPABASE_URL`
+   - `SUPABASE_KEY`
+   - Optional (for 24h email alerts): `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_USE_TLS`, `CRON_SECRET`
+3. Run [`migration.sql`](./migration.sql) in your Supabase SQL Editor.
+
+---
